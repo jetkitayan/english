@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>英文記録管理（english テーブル）</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --fg: #111;
+      --muted: #666;
+      --line: #ddd;
+      --primary: #2563eb;
+      --danger: #dc2626;
+    }
+    * , *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .section {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .row > * {
+      flex: 1 1 auto;
+    }
+
+    .row-half {
+      flex: 0 0 140px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: inherit;
+      cursor: pointer;
+      background: #e5e7eb;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    button.small {
+      padding: 3px 8px;
+      font-size: 12px;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: pre-wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+    th {
+      text-align: left;
+      background: #f3f4f6;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tbody tr:nth-child(even) {
+      background: #fafafa;
+    }
+    .col-id { width: 40px; }
+    .col-cat { width: 120px; }
+    .col-actions { width: 120px; }
+
+    .random-box {
+      border-radius: 8px;
+      border: 1px dashed var(--line);
+      padding: 8px 10px;
+      font-size: 16px;
+      min-height: 60px;
+      background: #fff;
+    }
+    .random-cat {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .random-text {
+      font-size: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .col-cat, .col-actions, .col-id {
+        width: auto;
+      }
+      table, thead {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>英文記録管理（english テーブル）</h1>
+
+  <!-- 登録 / 更新フォーム -->
+  <section class="section">
+    <h2 style="margin:0 0 8px;font-size:16px;">登録 / 更新</h2>
+
+    <div class="row">
+      <div>
+        <label for="form-category">カテゴリ</label>
+        <input id="form-category" type="text" placeholder="例: 日常, ビジネス など" />
+      </div>
+      <div class="row-half">
+        <label>&nbsp;</label>
+        <button id="btn-save" class="primary">新規登録</button>
+        <button id="btn-clear" type="button">フォームクリア</button>
+      </div>
+    </div>
+
+    <div class="row" style="flex-direction:column;align-items:stretch;">
+      <div style="width:100%;">
+        <label for="form-text">英文</label>
+        <textarea id="form-text" placeholder="英文を入力"></textarea>
+      </div>
+    </div>
+
+    <div class="status" id="form-status"></div>
+  </section>
+
+  <!-- 一覧 + 絞り込み -->
+  <section class="section">
+    <h2 style="margin:0 0 8px;font-size:16px;">一覧</h2>
+    <div class="row">
+      <div>
+        <label for="filter-category">カテゴリで絞り込み（空なら全件）</label>
+        <input id="filter-category" type="text" placeholder="例: 日常" />
+      </div>
+      <div class="row-half">
+        <label>&nbsp;</label>
+        <button id="btn-reload">一覧再読込</button>
+      </div>
+    </div>
+
+    <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:6px;">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-id">ID</th>
+            <th class="col-cat">カテゴリ</th>
+            <th>英文</th>
+            <th class="col-actions">操作</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <!-- JSで埋める -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="status" id="list-status"></div>
+  </section>
+
+  <!-- ランダム表示 -->
+  <section class="section">
+    <h2 style="margin:0 0 8px;font-size:16px;">ランダム表示</h2>
+
+    <div class="row">
+      <div>
+        <label for="random-category">カテゴリ（任意）</label>
+        <input id="random-category" type="text" placeholder="空なら全カテゴリから" />
+      </div>
+      <div class="row-half">
+        <label>&nbsp;</label>
+        <button id="btn-random" class="primary">ランダム1件取得</button>
+      </div>
+    </div>
+
+    <div class="random-box">
+      <div class="random-cat" id="random-cat-label">カテゴリ: -</div>
+      <div class="random-text" id="random-text-label">ここにランダムな英文が表示されます</div>
+    </div>
+
+    <div class="status" id="random-status"></div>
+  </section>
+
+<script>
+  // ==== 設定 ================================================
+  const API_BASE = "https://memo-save-api.jetkitayan.workers.dev";
+
+  // ★ここを自分の BASIC_USER / BASIC_PASS の値に変更する
+  const BASIC_USER = "jet-pay";
+  const BASIC_PASS = "kibare@1002";
+
+  const BASIC_AUTH_HEADER = "Basic " + btoa(BASIC_USER + ":" + BASIC_PASS);
+
+  async function api(path, options = {}) {
+    const res = await fetch(API_BASE + path, {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": BASIC_AUTH_HEADER,
+        ...(options.headers || {})
+      },
+      ...options
+    });
+    const text = await res.text();
+    let data;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (e) {
+      console.error("JSON parse error:", text);
+      throw e;
+    }
+    if (!res.ok) {
+      throw { status: res.status, data };
+    }
+    return data;
+  }
+
+  // ==== DOM参照 =============================================
+  const formCategory = document.getElementById("form-category");
+  const formText = document.getElementById("form-text");
+  const btnSave = document.getElementById("btn-save");
+  const btnClear = document.getElementById("btn-clear");
+  const formStatus = document.getElementById("form-status");
+
+  const filterCategory = document.getElementById("filter-category");
+  const btnReload = document.getElementById("btn-reload");
+  const listStatus = document.getElementById("list-status");
+  const tbody = document.getElementById("table-body");
+
+  const randomCategory = document.getElementById("random-category");
+  const btnRandom = document.getElementById("btn-random");
+  const randomCatLabel = document.getElementById("random-cat-label");
+  const randomTextLabel = document.getElementById("random-text-label");
+  const randomStatus = document.getElementById("random-status");
+
+  // 編集中ID（nullなら新規）
+  let editingId = null;
+
+  function setFormMode(mode) {
+    if (mode === "create") {
+      editingId = null;
+      btnSave.textContent = "新規登録";
+    } else {
+      btnSave.textContent = "更新";
+    }
+  }
+
+  function showFormStatus(msg) {
+    formStatus.textContent = msg || "";
+  }
+  function showListStatus(msg) {
+    listStatus.textContent = msg || "";
+  }
+  function showRandomStatus(msg) {
+    randomStatus.textContent = msg || "";
+  }
+
+  // ==== フォーム操作 ========================================
+
+  btnClear.addEventListener("click", () => {
+    formCategory.value = "";
+    formText.value = "";
+    editingId = null;
+    setFormMode("create");
+    showFormStatus("");
+  });
+
+  btnSave.addEventListener("click", async () => {
+    const category = formCategory.value.trim() || "その他";
+    const text = formText.value.trim();
+
+    if (!text) {
+      showFormStatus("英文が空です。");
+      return;
+    }
+
+    btnSave.disabled = true;
+    showFormStatus("送信中…");
+
+    try {
+      if (editingId == null) {
+        // 新規
+        const res = await api("/api/english", {
+          method: "POST",
+          body: JSON.stringify({ category, text })
+        });
+        showFormStatus("新規登録しました (id: " + res.english.id + ")");
+      } else {
+        // 更新
+        const res = await api(`/api/english/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify({ category, text })
+        });
+        showFormStatus("更新しました (id: " + res.english.id + ")");
+      }
+      await reloadList();
+      if (editingId == null) {
+        formText.value = "";
+      }
+    } catch (err) {
+      console.error(err);
+      showFormStatus("エラー: " + (err?.data?.error || err?.status || "unknown"));
+    } finally {
+      btnSave.disabled = false;
+    }
+  });
+
+  // ==== 一覧 ================================================
+
+  async function reloadList() {
+    showListStatus("読み込み中…");
+    tbody.innerHTML = "";
+
+    const params = new URLSearchParams();
+    params.set("limit", "200");
+    const cat = filterCategory.value.trim();
+    if (cat) params.set("category", cat);
+
+    try {
+      const res = await api("/api/english?" + params.toString());
+      const rows = res.english || [];
+      showListStatus(`件数: ${rows.length}件`);
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.className = "col-id";
+        tdId.textContent = row.id;
+        tr.appendChild(tdId);
+
+        const tdCat = document.createElement("td");
+        tdCat.className = "col-cat";
+        tdCat.textContent = row.category;
+        tr.appendChild(tdCat);
+
+        const tdText = document.createElement("td");
+        tdText.textContent = row.text;
+        tr.appendChild(tdText);
+
+        const tdActions = document.createElement("td");
+        tdActions.className = "col-actions";
+
+        const btnEdit = document.createElement("button");
+        btnEdit.textContent = "編集";
+        btnEdit.className = "small";
+        btnEdit.addEventListener("click", () => {
+          editingId = row.id;
+          formCategory.value = row.category;
+          formText.value = row.text;
+          setFormMode("edit");
+          showFormStatus(`ID ${row.id} を編集中`);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        const btnDel = document.createElement("button");
+        btnDel.textContent = "削除";
+        btnDel.className = "small danger";
+        btnDel.style.marginLeft = "4px";
+        btnDel.addEventListener("click", async () => {
+          if (!confirm(`ID ${row.id} を削除しますか？`)) return;
+          try {
+            await api(`/api/english/${row.id}`, { method: "DELETE" });
+            showListStatus(`ID ${row.id} を削除しました。`);
+            if (editingId === row.id) {
+              btnClear.click();
+            }
+            await reloadList();
+          } catch (err) {
+            console.error(err);
+            showListStatus("削除エラー: " + (err?.data?.error || err?.status || "unknown"));
+          }
+        });
+
+        tdActions.appendChild(btnEdit);
+        tdActions.appendChild(btnDel);
+        tr.appendChild(tdActions);
+
+        tbody.appendChild(tr);
+      }
+    } catch (err) {
+      console.error(err);
+      showListStatus("読み込みエラー: " + (err?.data?.error || err?.status || "unknown"));
+    }
+  }
+
+  btnReload.addEventListener("click", () => {
+    reloadList();
+  });
+
+  // ==== ランダム =============================================
+
+  btnRandom.addEventListener("click", async () => {
+    const cat = randomCategory.value.trim();
+    const params = new URLSearchParams();
+    params.set("limit", "200");
+    if (cat) params.set("category", cat);
+
+    btnRandom.disabled = true;
+    showRandomStatus("取得中…");
+
+    try {
+      const res = await api("/api/english/random?" + params.toString());
+      const row = res.english;
+      if (!row) {
+        showRandomStatus("データが見つかりません。");
+        randomCatLabel.textContent = "カテゴリ: -";
+        randomTextLabel.textContent = "";
+        return;
+      }
+      randomCatLabel.textContent = "カテゴリ: " + row.category + "（id: " + row.id + "）";
+      randomTextLabel.textContent = row.text;
+      showRandomStatus("");
+    } catch (err) {
+      console.error(err);
+      showRandomStatus("エラー: " + (err?.data?.error || err?.status || "unknown"));
+    } finally {
+      btnRandom.disabled = false;
+    }
+  });
+
+  // ==== 初期化 ===============================================
+  (function init() {
+    setFormMode("create");
+    reloadList();
+  })();
+</script>
+</body>
+</html>
